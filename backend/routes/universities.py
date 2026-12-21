@@ -20,6 +20,7 @@ def _serialize(row, user, counts=None, memberships=None):
         UniversityMembership.query.filter_by(university_id=row.id, user_id=user.id).first()) if user else None
     return {'id': row.id, 'name': row.name, 'nameKz': row.name_kz or row.name,
             'city': row.city, 'about': row.about or '', 'website': row.website or '',
+            'imageUrl': row.image_url or '',
             'microsoftEnabled': bool(row.microsoft_tenant_id and row.email_domains and
                 current_app.config.get('MICROSOFT_CLIENT_ID') and current_app.config.get('MICROSOFT_CLIENT_SECRET') and
                 current_app.config.get('MICROSOFT_REDIRECT_URI')),
@@ -37,7 +38,9 @@ def catalog():
     memberships = {row.university_id: row for row in UniversityMembership.query.filter_by(user_id=user.id).all()} if user else {}
     counts = dict(db.session.query(Gathering.university_id, db.func.count(Gathering.id)).filter(
         Gathering.status == 'open', Gathering.university_id.isnot(None)).group_by(Gathering.university_id).all())
-    return jsonify({'universities': [_serialize(row, user, counts, memberships) for row in University.query.order_by(University.name).all()]})
+    # Активные сообщества (с открытыми мероприятиями) — первыми, дальше по алфавиту.
+    rows = sorted(University.query.order_by(University.name).all(), key=lambda row: -counts.get(row.id, 0))
+    return jsonify({'universities': [_serialize(row, user, counts, memberships) for row in rows]})
 
 
 @universities_bp.get('/universities/<int:id>')
@@ -57,7 +60,8 @@ def _fields(body):
         return None, 'Ожидается JSON-объект'
     fields = {}
     for key, column, limit in [('name', 'name', 300), ('nameKz', 'name_kz', 300),
-                                ('city', 'city', 100), ('about', 'about', 2000), ('website', 'website', 300)]:
+                                ('city', 'city', 100), ('about', 'about', 2000), ('website', 'website', 300),
+                                ('imageUrl', 'image_url', 300)]:
         value = body.get(key, '')
         if not isinstance(value, str) or len(value.strip()) > limit:
             return None, f'Некорректное поле {key}'
@@ -66,6 +70,9 @@ def _fields(body):
         return None, 'Укажите название и город'
     if fields['website'] and not fields['website'].startswith(('https://', 'http://')):
         return None, 'Сайт должен быть http(s)-ссылкой'
+    if fields['image_url'] and not fields['image_url'].startswith(('https://', 'http://', '/assets/')):
+        return None, 'Обложка должна быть http(s)-ссылкой'
+    fields['image_url'] = fields['image_url'] or None
     manager_id = body.get('managerId')
     if manager_id not in (None, ''):
         if type(manager_id) is not int:

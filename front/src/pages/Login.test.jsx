@@ -6,7 +6,13 @@ const mockLogin = jest.fn();
 const mockToast = jest.fn();
 const mockLocation = { search: '' };
 const mockForgot = jest.fn();
-jest.mock('../lib/api', () => ({ api: { forgotPassword: (...args) => mockForgot(...args), oauthProviders: async () => ({ providers: [] }) } }));
+const mockDemoPersonas = jest.fn();
+const mockLoginDemo = jest.fn();
+jest.mock('../lib/api', () => ({ api: {
+  forgotPassword: (...args) => mockForgot(...args),
+  oauthProviders: async () => ({ providers: [] }),
+  demoPersonas: (...args) => mockDemoPersonas(...args),
+} }));
 
 jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
@@ -14,7 +20,7 @@ jest.mock('react-router-dom', () => ({
   Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>,
 }));
 jest.mock('../store/useSessionStore', () => ({
-  useSessionStore: (select) => select({ loginWithPassword: mockLogin, loginAsDevice: jest.fn() }),
+  useSessionStore: (select) => select({ loginWithPassword: mockLogin, loginDemo: mockLoginDemo, lang: 'ru' }),
 }));
 jest.mock('../store/useUiStore', () => ({ useUiStore: (select) => select({ showToast: mockToast }) }));
 jest.mock('../components/shell/Brand', () => ({ Logo: () => <span>erik</span>, LangToggle: () => null }));
@@ -23,13 +29,34 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockLocation.search = '';
   mockLogin.mockResolvedValue({ user: {} });
+  mockDemoPersonas.mockResolvedValue({ enabled: false, personas: [] });
+  mockLoginDemo.mockResolvedValue({ user: { role: 'vol' } });
 });
 
-test('demo login buttons and credentials are absent', () => {
+const PERSONAS = [
+  { key: 'volunteer', label: 'Волонтёр', labelKz: 'Ерікті', hint: 'Аружан', hintKz: 'Аружан', icon: 'users', to: '/feed' },
+  { key: 'admin', label: 'Администратор', labelKz: 'Әкімші', hint: 'Модерация', hintKz: 'Модерация', icon: 'lock', to: '/admin' },
+];
+
+test('demo login buttons and credentials are absent when demo mode is off', async () => {
   render(<Login />);
-  for (const name of ['Волонтёр', 'Координатор', 'НКО', 'Войти как администратор']) {
-    expect(screen.queryByRole('button', { name, exact: true })).not.toBeInTheDocument();
+  await waitFor(() => expect(mockDemoPersonas).toHaveBeenCalled());
+  for (const name of [/Волонтёр/, /Координатор/, /НКО/, /Администратор/]) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
   }
+  expect(screen.queryByText(/admin123/)).not.toBeInTheDocument();
+});
+
+test('demo mode shows persona buttons that sign in without a password', async () => {
+  mockDemoPersonas.mockResolvedValue({ enabled: true, personas: PERSONAS });
+  render(<Login />);
+  fireEvent.click(await screen.findByRole('button', { name: /Волонтёр/ }));
+  await waitFor(() => expect(mockLoginDemo).toHaveBeenCalledWith('volunteer'));
+  expect(mockNavigate).toHaveBeenCalledWith('/feed');
+  const admin = screen.getByRole('button', { name: /Администратор/ });
+  await waitFor(() => expect(admin).not.toBeDisabled());
+  fireEvent.click(admin);
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/admin'));
   expect(screen.queryByText(/admin123/)).not.toBeInTheDocument();
 });
 

@@ -246,6 +246,9 @@ export const api = {
 
   // ── аккаунт-авторизация (email/пароль) — сосуществует с device-сессией ──
   login: (payload) => request('/auth/login', { method: 'POST', body: payload, auth: false }),        // {identifier, password}
+  // Демо-режим презентации (DEMO_MODE=1 на бэке): список личностей и вход за них.
+  demoPersonas: () => request('/auth/demo', { auth: false }),
+  demoLogin: (persona) => request('/auth/demo', { method: 'POST', body: { persona }, auth: false }),
   register: (payload) => request('/auth/register', { method: 'POST', body: payload }), // данные профиля + версия и подтверждения legal
   refresh: (refreshToken) => request('/auth/refresh', { method: 'POST', bearer: refreshToken }),
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),

@@ -255,6 +255,34 @@ def login():
         return jsonify({'error': 'Ошибка при входе'}), 500
 
 
+@auth_bp.route('/demo', methods=['GET'])
+def demo_personas():
+    """Список демо-личностей для кнопок на странице входа. enabled=false — кнопок нет."""
+    from services.demo import demo_enabled, public_personas
+    if not demo_enabled():
+        return jsonify({'enabled': False, 'personas': []})
+    return jsonify({'enabled': True, 'personas': public_personas()})
+
+
+@auth_bp.route('/demo', methods=['POST'])
+@rate_limit(30, 60)
+def demo_login():
+    """Вход за засеянную демо-личность без пароля. Только при DEMO_MODE=1."""
+    from services.demo import demo_enabled, persona_user
+    if not demo_enabled():
+        return jsonify({'error': 'Демо-вход отключён'}), 403
+    data = request.get_json(silent=True)
+    user = persona_user(data.get('persona') if isinstance(data, dict) else None)
+    if user is None:
+        return jsonify({'error': 'Демо-профиль не найден — запустите flask seed-demo',
+                        'errorKz': 'Демо-профиль табылмады — flask seed-demo іске қосыңыз'}), 404
+    user.last_login = datetime.now(timezone.utc)
+    db.session.commit()
+    access_token, refresh_token = make_tokens(user)
+    return jsonify({'user': user.to_dict(include_sensitive=True),
+                    'access_token': access_token, 'refresh_token': refresh_token})
+
+
 @auth_bp.route('/refresh', methods=['POST'])
 @jwt_required(refresh=True)
 def refresh():

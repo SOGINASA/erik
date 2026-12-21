@@ -229,7 +229,12 @@ def seed_demo_cmd(reset, if_empty):
     from seed import seed_demo
 
     if os.environ.get('FLASK_ENV') == 'production':
-        raise click.ClickException('Demo seed is disabled in production')
+        # На проде — только для презентационного стенда (DEMO_MODE=1) и без --reset:
+        # reset чистит ВСЕ доменные таблицы, а не только демо-строки.
+        if not app.config.get('DEMO_MODE'):
+            raise click.ClickException('Demo seed is disabled in production (set DEMO_MODE=1 for a showcase stand)')
+        if reset:
+            raise click.ClickException('--reset is not allowed in production')
 
     if if_empty:
         n = User.query.count()

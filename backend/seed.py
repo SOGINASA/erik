@@ -12,6 +12,7 @@ from models import (
     ForecastParams, Badge, Application,
     Org, LegacyCharityRequest, LegacyDonation, Follow, AttendanceRecord, Notification, Reminder, BadgeAward,
     Conversation, ConversationMember, Message, Report,
+    OrgReview, RoleRequest, OrgApplication, University, UniversityMembership,
 )
 
 # ── Обложки: локальные файлы фронта, по одному на тему (см. COVERS ниже).
@@ -31,8 +32,10 @@ THEME_KW = {
 COVERS = '/assets/covers'
 
 def _theme_image(theme, code):
-    # code больше не влияет на выбор: на каждую тему один файл.
-    return f'{COVERS}/{theme if theme in THEME_KW else "eco"}.jpg'
+    # Вариант обложки выбирается по коду события — у соседних карточек разные фото.
+    import zlib
+    from seed_showcase import cover
+    return cover(theme if theme in THEME_KW else 'eco', zlib.crc32(code.encode()))
 
 
 # Жалобы для экрана модерации: (target_type, ru, kz, count)
@@ -66,37 +69,37 @@ ORGS = [
 ]
 
 # События ленты e2–e8 (e1=PARK18 сеется отдельно): (code, ru, kz, org_id, city, theme,
-#   placeRu, placeKz, y, mo, d, hh, mm, format, needed, going)
+#   placeRu, placeKz, days_from_now, hh, mm, format, needed, going)
 EVENTS = [
     ('ELD19', 'Навестить одиноких пожилых', 'Жалғыз қарттарды аралау', 2, 'ast', 'elderly',
-     'ул. Кенесары 40, сбор у входа', 'Кенесары к. 40', 2026, 7, 19, 11, 0, 'reg', 12, 8),
+     'ул. Кенесары 40, сбор у входа', 'Кенесары к. 40', 2, 11, 0, 'reg', 12, 8),
     ('PAW20', 'День в приюте «Лапа»', 'Баспанадағы күн', 3, 'alm', 'animals',
-     'Приют «Лапа», Наурызбайский р-н', '«Лапа» баспанасы', 2026, 7, 20, 9, 0, 'one', 15, 11),
+     'Приют «Лапа», Наурызбайский р-н', '«Лапа» баспанасы', 3, 9, 0, 'one', 15, 11),
     ('BLD21', 'День донора', 'Донор күні', 4, 'kar', 'blood',
-     'Центр крови, пр. Бухар-жырау 12', 'Қан орталығы', 2026, 7, 21, 8, 30, 'one', 30, 22),
+     'Центр крови, пр. Бухар-жырау 12', 'Қан орталығы', 4, 8, 30, 'one', 30, 22),
     ('EDU24', 'Репетиторство детям', 'Балаларға репетиторлық', 5, 'shy', 'edu',
-     'Школа №12, кабинет 3', '№12 мектеп', 2026, 7, 24, 15, 0, 'reg', 8, 5),
+     'Школа №12, кабинет 3', '№12 мектеп', 7, 15, 0, 'reg', 8, 5),
     ('TRE25', 'Посадка деревьев в сквере', 'Скверде ағаш отырғызу', 1, 'ast', 'trees',
-     'Сквер у ТРЦ «Керуен»', '«Керуен» жанындағы сквер', 2026, 7, 25, 10, 0, 'one', 40, 27),
+     'Сквер у ТРЦ «Керуен»', '«Керуен» жанындағы сквер', 8, 10, 0, 'one', 40, 27),
     ('WRM26', 'Сбор тёплых вещей', 'Жылы киім жинау', 2, 'alm', 'homeless',
-     'Пункт сбора, ул. Абая 90', 'Абай к. 90', 2026, 7, 26, 12, 0, 'reg', 10, 6),
+     'Пункт сбора, ул. Абая 90', 'Абай к. 90', 9, 12, 0, 'reg', 10, 6),
     ('RIV27', 'Уборка берега Ишима', 'Есіл жағасын тазалау', 1, 'ast', 'eco',
-     'Набережная Ишима, левый берег', 'Есіл жағалауы', 2026, 7, 27, 9, 30, 'one', 25, 14),
+     'Набережная Ишима, левый берег', 'Есіл жағалауы', 10, 9, 30, 'one', 25, 14),
 ]
 
 # Общественные события новых тем (без НКО, ведёт координатор):
-#   (code, ru, kz, city, theme, placeRu, placeKz, y, mo, d, hh, mm, format, needed, going)
+#   (code, ru, kz, city, theme, placeRu, placeKz, days_from_now, hh, mm, format, needed, going)
 COMMUNITY_EVENTS = [
     ('MED22', 'Сопровождение в больницу', 'Ауруханаға дейін алып жүру', 'alm', 'medical',
-     'Городская поликлиника №4', '№4 қалалық емхана', 2026, 7, 22, 10, 0, 'reg', 10, 6),
+     'Городская поликлиника №4', '№4 қалалық емхана', 5, 10, 0, 'reg', 10, 6),
     ('DSR23', 'Помощь после паводка', 'Су тасқыннан кейінгі көмек', 'pet', 'disaster',
-     'Штаб волонтёров, ул. Мира 3', 'Волонтёр штабы, Мир к. 3', 2026, 7, 23, 9, 0, 'one', 30, 18),
+     'Штаб волонтёров, ул. Мира 3', 'Волонтёр штабы, Мир к. 3', 6, 9, 0, 'one', 30, 18),
     ('SPT24', 'Волонтёры городского забега', 'Қалалық жүгіру волонтёрлері', 'ast', 'sport',
-     'Старт у стелы «Байтерек»', '«Бәйтерек» жанындағы старт', 2026, 7, 24, 8, 0, 'one', 20, 12),
+     'Старт у стелы «Байтерек»', '«Бәйтерек» жанындағы старт', 7, 8, 0, 'one', 20, 12),
     ('CUL25', 'Фестиваль книг под открытым небом', 'Ашық аспан астындағы кітап фестивалі', 'shy', 'culture',
-     'Центральный парк, сцена', 'Орталық саябақ, сахна', 2026, 7, 25, 12, 0, 'one', 15, 9),
+     'Центральный парк, сцена', 'Орталық саябақ, сахна', 8, 12, 0, 'one', 15, 9),
     ('ITD26', 'Цифровая грамотность для пожилых', 'Қарттарға цифрлық сауаттылық', 'kar', 'it',
-     'Библиотека им. Гоголя', 'Гоголь атындағы кітапхана', 2026, 7, 26, 14, 0, 'reg', 12, 7),
+     'Библиотека им. Гоголя', 'Гоголь атындағы кітапхана', 9, 14, 0, 'reg', 12, 7),
 ]
 
 # Волонтёры-лидеры: (name, city_id, hours, events, rel)
@@ -161,6 +164,12 @@ NAMES = ['Айгерім', 'Данияр', 'Ольга', 'Тимур', 'Асха
          'Арман', 'Сәуле', 'Максим', 'Динара', 'Олжас', 'Татьяна', 'Ислам', 'Камила',
          'Сергей', 'Айсұлу', 'Дәурен', 'Ксения', 'Ерасыл', 'Гаухар', 'Антон', 'Меруерт',
          'Тимофей', 'Әсел', 'Данил', 'Жанія', 'Ринат']
+
+
+def _in_days(days, hh, mm):
+    """Дата относительно дня сида: захардкоженные даты протухают и уезжают в прошлое."""
+    base = datetime.now(timezone.utc) + timedelta(days=days)
+    return base.replace(hour=hh, minute=mm, second=0, microsecond=0)
 
 
 def _js_round(x):
@@ -272,6 +281,17 @@ def seed_demo(reset=False):
         demo_ids = db.session.query(User.id).filter(User.device_id.like('demo-%'))
         LegacyDonation.query.filter(LegacyDonation.user_id.in_(demo_ids)).update(
             {'user_id': None}, synchronize_session=False)
+        # Витрина (seed_showcase) пишет ещё и в эти таблицы. Без чистки отзывы и
+        # членства переживали reset, а новый демо-пользователь в SQLite получал тот же
+        # id и падал на UNIQUE (org_id, user_id); в Postgres reset падал бы на FK.
+        OrgReview.query.delete()
+        for M in (UniversityMembership, RoleRequest, OrgApplication):
+            M.query.filter(M.user_id.in_(demo_ids)).delete(synchronize_session=False)
+            M.query.filter(M.decided_by.in_(demo_ids)).update(
+                {'decided_by': None}, synchronize_session=False)
+        OrgApplication.query.update({'org_id': None}, synchronize_session=False)
+        University.query.filter(University.manager_id.in_(demo_ids)).update(
+            {'manager_id': None, 'image_url': None}, synchronize_session=False)
         Org.query.delete()
         User.query.filter(User.device_id.like('demo-%')).delete()
         db.session.commit()
@@ -306,7 +326,9 @@ def seed_demo(reset=False):
     db.session.commit()
 
     if Gathering.query.filter_by(code='PARK18').first():
-        print('PARK18 уже есть — пропускаю (используй --reset для пересоздания)')
+        print('PARK18 уже есть — пропускаю ядро (используй --reset для пересоздания)')
+        from seed_showcase import seed_showcase
+        seed_showcase()
         return
 
     # координатор-владелец (ME) со статами профиля
@@ -437,6 +459,10 @@ def seed_demo(reset=False):
             db.session.add(Notification(user_id=coord.id, type=ntype, text_ru=ru, text_kz=kz))
         db.session.commit()
 
+    # Витрина для презентации: НКО, десятки сборов, вузы, демо-волонтёр, очереди модерации.
+    from seed_showcase import seed_showcase
+    seed_showcase()
+
     from services.forecast import forecast_payload
     f = forecast_payload(gathering)
     print(f"PARK18 засеян: 45 участников (14 yes / 24 maybe / 7 no)")
@@ -563,11 +589,11 @@ def _seed_platform():
     org_owner = {o.id: o.owner_id for o in Org.query.all()}
 
     # события ленты (e2–e8) как открытые сборы
-    for code, ru, kz, org_id, city, theme, placeRu, placeKz, y, mo, d, hh, mm, fmt, needed, going in EVENTS:
+    for code, ru, kz, org_id, city, theme, placeRu, placeKz, days, hh, mm, fmt, needed, going in EVENTS:
         g = Gathering(
             code=code, owner_id=org_owner[org_id], org_id=org_id, city_id=city, theme=theme,
             title_ru=ru, title_kz=kz, place_ru=placeRu, place_kz=placeKz,
-            starts_at=datetime(y, mo, d, hh, mm, tzinfo=timezone.utc),
+            starts_at=_in_days(days, hh, mm),
             format=fmt, needed=needed, status='open', ctx=1.0, going_cache=going,
             image_url=_theme_image(theme, code),
         )
@@ -578,11 +604,11 @@ def _seed_platform():
     # общественные события новых тем (ведёт координатор, без НКО)
     coord = User.query.filter_by(device_id='demo-coord').first()
     if coord is not None:
-        for code, ru, kz, city, theme, placeRu, placeKz, y, mo, d, hh, mm, fmt, needed, going in COMMUNITY_EVENTS:
+        for code, ru, kz, city, theme, placeRu, placeKz, days, hh, mm, fmt, needed, going in COMMUNITY_EVENTS:
             g = Gathering(
                 code=code, owner_id=coord.id, org_id=None, city_id=city, theme=theme,
                 title_ru=ru, title_kz=kz, place_ru=placeRu, place_kz=placeKz,
-                starts_at=datetime(y, mo, d, hh, mm, tzinfo=timezone.utc),
+                starts_at=_in_days(days, hh, mm),
                 format=fmt, needed=needed, status='open', ctx=1.0, going_cache=going,
                 image_url=_theme_image(theme, code),
             )

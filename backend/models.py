@@ -322,6 +322,7 @@ class University(db.Model):
     city = db.Column(db.String(100), nullable=False)
     about = db.Column(db.String(2000), nullable=True)
     website = db.Column(db.String(300), nullable=True)
+    image_url = db.Column(db.String(300), nullable=True)   # обложка сообщества вуза
     manager_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     microsoft_tenant_id = db.Column(db.String(36), nullable=True)
     email_domains = db.Column(db.JSON, nullable=True)

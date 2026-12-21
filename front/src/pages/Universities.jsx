@@ -9,7 +9,7 @@ import Button from '../components/ui/Button';
 import './Universities.css';
 
 export function UniversityEditor({ university, onSaved, onCancel }) {
-  const [form, setForm] = useState({ name: '', nameKz: '', city: '', about: '', website: '', managerId: '', microsoftTenantId: '', ...university,
+  const [form, setForm] = useState({ name: '', nameKz: '', city: '', about: '', website: '', imageUrl: '', managerId: '', microsoftTenantId: '', ...university,
     domains: (university?.emailDomains || []).join(', ') });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -32,6 +32,7 @@ export function UniversityEditor({ university, onSaved, onCancel }) {
     <Field label="Город" required maxLength={100} value={form.city} onChange={update('city')} />
     <Textarea label="Об университете и волонтёрском сообществе" maxLength={2000} value={form.about} onChange={update('about')} />
     <Field label="Сайт университета" type="url" value={form.website} onChange={update('website')} />
+    <Field label="Обложка сообщества (ссылка на изображение)" value={form.imageUrl || ''} onChange={update('imageUrl')} placeholder="https://…" />
     <Field label="ID назначенного координатора" type="number" min="1" value={form.managerId || ''} onChange={update('managerId')} />
     <p>Укажите ID пользователя с ролью координатора или НКО. Он сможет проверять заявки и создавать мероприятия этого вуза.</p>
     <Field label="Microsoft Entra: Tenant ID университета" value={form.microsoftTenantId || ''} onChange={update('microsoftTenantId')} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
@@ -79,7 +80,7 @@ export default function Universities() {
     {state === 'ready' && <><p className="uni-muted">{ru ? `Найдено университетов: ${filtered.length}` : `Табылған университеттер: ${filtered.length}`}</p>
       {!filtered.length && <div className="uni-panel">{ru ? 'Университеты не найдены. Попробуйте изменить поиск или фильтры.' : 'Университеттер табылмады. Іздеуді немесе сүзгілерді өзгертіңіз.'}</div>}
       <div className="uni-grid">{filtered.map((u, index) => <Link className="uni-card" to={`/universities/${u.id}`} key={u.id}>
-        <div className={`uni-card-top uni-color-${index % 3}`}><span className="uni-monogram" aria-hidden="true">{u.name.split(/\s+/).slice(0, 2).map((v) => v[0]).join('')}</span><span>{u.city}</span></div>
+        <div className={`uni-card-top uni-color-${index % 3}${u.imageUrl ? ' uni-photo' : ''}`} style={u.imageUrl ? { backgroundImage: `url(${u.imageUrl})` } : undefined}><span className="uni-monogram" aria-hidden="true">{u.name.split(/\s+/).slice(0, 2).map((v) => v[0]).join('')}</span><span>{u.city}</span></div>
         <div className="uni-card-body"><h2>{ru ? u.name : u.nameKz}</h2><p>{ru ? 'Волонтёрское сообщество' : 'Еріктілер қауымдастығы'}</p>
           <div className="uni-card-footer"><span>{u.eventsCount} {ru ? 'мероприятий' : 'іс-шара'}</span><span>{u.canManage ? (ru ? 'Управление →' : 'Басқару →') : u.membership?.status === 'approved' ? (ru ? 'Вы участник ✓' : 'Сіз қатысушысыз ✓') : u.membership?.status === 'pending' ? (ru ? 'На проверке' : 'Тексерілуде') : (ru ? 'Открыть →' : 'Ашу →')}</span></div>
         </div>

@@ -113,6 +113,7 @@ export default function University() {
     {state === 'loading' && <p role="status">{ru ? 'Загружаем университет…' : 'Университет жүктелуде…'}</p>}
     {state === 'error' && <div className="uni-panel" role="alert"><p>{ru ? 'Университет не найден или временно недоступен.' : 'Университет табылмады немесе уақытша қолжетімсіз.'}</p><Button onClick={reload}>{ru ? 'Повторить' : 'Қайталау'}</Button></div>}
     {state === 'ready' && u && <>
+      {u.imageUrl && <div className="uni-cover" role="img" aria-label={ru ? `Сообщество ${u.name}` : `${u.nameKz} қауымдастығы`} style={{ backgroundImage: `url(${u.imageUrl})` }} />}
       <section className="uni-hero"><span className="uni-eyebrow">ERIK CAMPUS · {u.city}</span><h1>{ru ? u.name : u.nameKz}</h1><p>{u.about || (ru ? 'Волонтёрское сообщество студентов. Помогай рядом с теми, с кем учишься.' : 'Студенттердің еріктілер қауымдастығы. Бірге оқитындармен бірге көмектес.')}</p>
         {u.website && <p style={{ marginTop: 16 }}><a href={u.website} target="_blank" rel="noreferrer">{ru ? 'Сайт университета ↗' : 'Университет сайты ↗'}</a></p>}
       </section>

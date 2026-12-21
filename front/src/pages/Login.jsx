@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useSessionStore } from '../store/useSessionStore';
 import { useUiStore } from '../store/useUiStore';
@@ -9,6 +9,7 @@ import Button from '../components/ui/Button';
 import Icon from '../components/Icon';
 import { guestReturnTo } from '../lib/authReturnTo';
 import GoogleLoginButton from '../components/GoogleLoginButton';
+import { useLang } from '../i18n';
 
 function AuthField({ icon, right, ...props }) {
   return (
@@ -21,6 +22,69 @@ function AuthField({ icon, right, ...props }) {
       />
       {right && <span style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)' }}>{right}</span>}
     </div>
+  );
+}
+
+// Быстрый вход в засеянные демо-личности для презентации. Список приходит с бэка
+// (GET /auth/demo) и непуст, только когда там включён DEMO_MODE=1 — иначе блока нет.
+function DemoAccess({ returnTo }) {
+  const navigate = useNavigate();
+  const ru = useLang() === 'ru';
+  const loginDemo = useSessionStore((s) => s.loginDemo);
+  const showToast = useUiStore((s) => s.showToast);
+  const [personas, setPersonas] = useState([]);
+  const [busy, setBusy] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    api.demoPersonas().then((r) => { if (alive && r?.enabled) setPersonas(r.personas || []); }, () => {});
+    return () => { alive = false; };
+  }, []);
+
+  if (!personas.length) return null;
+
+  const enter = async (p) => {
+    if (busy) return;
+    setBusy(p.key);
+    try {
+      await loginDemo(p.key);
+      navigate(p.key === 'admin' ? '/admin' : returnTo || p.to);
+      showToast(ru ? `Вход как ${p.label}` : `${p.labelKz} ретінде кіру`);
+    } catch (e) {
+      showToast(e?.status === 404 ? (ru ? e.data?.error : e.data?.errorKz) || 'Демо-профиль не найден'
+        : e?.status === 403 ? (ru ? 'Демо-вход отключён' : 'Демо-кіру өшірілген')
+          : (ru ? 'Не удалось выполнить демо-вход' : 'Демо-кіру сәтсіз аяқталды'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section aria-label={ru ? 'Демо-доступ' : 'Демо-қолжетімділік'} style={{ marginTop: 28 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+        <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+        <span style={{ fontSize: 12, color: 'var(--ink-3)', letterSpacing: '.02em' }}>{ru ? 'или демо-доступ' : 'немесе демо-қолжетімділік'}</span>
+        <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+        {personas.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            className="erik-btn erik-lift"
+            disabled={!!busy}
+            onClick={() => enter(p)}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px', textAlign: 'left', border: '1px solid var(--line)', borderRadius: 'var(--r-m)', background: 'var(--surface)', cursor: busy ? 'wait' : 'pointer', opacity: busy && busy !== p.key ? 0.6 : 1 }}
+          >
+            <span style={{ flex: '0 0 36px', width: 36, height: 36, borderRadius: 999, background: 'var(--yard-soft)', color: 'var(--yard)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={p.icon} size={18} /></span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{busy === p.key ? '…' : ru ? p.label : p.labelKz}</span>
+              <span style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ru ? p.hint : p.hintKz}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -108,6 +172,8 @@ export default function Login() {
             </div>
             <Button type="submit" size="lg" full loading={busy} disabled={!id.trim() || !pass}>Войти</Button>
           </form>
+
+          <DemoAccess returnTo={returnTo} />
 
           <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--ink-2)', marginTop: 24 }}>
             Нет аккаунта?{' '}

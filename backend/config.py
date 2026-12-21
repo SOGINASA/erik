@@ -51,6 +51,11 @@ class Config:
         if SQLALCHEMY_DATABASE_URI.startswith('postgresql') else {})
     MAX_CONTENT_LENGTH = 1024 * 1024
     ALLOW_DEMO_LOGIN = False
+    # Режим презентации: кнопки быстрого входа в засеянные демо-личности (routes/auth.py,
+    # POST /api/auth/demo). Выключен по умолчанию и включается ТОЛЬКО явно — DEMO_MODE=1,
+    # в любом окружении. Пока он выключен, демо-личности не входят и их токены отозваны
+    # (services/security.py), как и раньше.
+    DEMO_MODE = os.environ.get('DEMO_MODE') == '1'
     REDIS_URL = os.environ.get('REDIS_URL')
     TRUSTED_PROXY_HOPS = int(os.environ.get('TRUSTED_PROXY_HOPS', '0'))
 

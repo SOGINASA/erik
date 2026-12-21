@@ -18,7 +18,9 @@ def configure_jwt(jwt):
         except (ValueError, TypeError, KeyError):
             return True
         demo = user is not None and (user.device_id or '').startswith('demo-')
-        demo_blocked = demo and (not current_app.testing or os.environ.get('FLASK_ENV') == 'production')
+        demo_allowed = current_app.config.get('DEMO_MODE') or (
+            current_app.testing and os.environ.get('FLASK_ENV') != 'production')
+        demo_blocked = demo and not demo_allowed
         return user is None or not user.is_active or demo_blocked or payload.get('ver') != user.token_version
 
     @jwt.revoked_token_loader

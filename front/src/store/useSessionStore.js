@@ -135,6 +135,26 @@ export const useSessionStore = create(
         return res;
       },
 
+      // Вход за засеянную демо-личность (кнопки на странице входа при DEMO_MODE=1).
+      // Ответ того же формата, что у /auth/login, поэтому дальше всё как при входе по паролю.
+      loginDemo: async (persona) => {
+        setAuth({ deviceId: get().deviceId });
+        const res = await api.demoLogin(persona);
+        setAuth({ token: res.access_token, refreshToken: res.refresh_token || null });
+        set({
+          token: res.access_token,
+          refreshToken: res.refresh_token || null,
+          loggedIn: true,
+          userType: res.user.user_type || 'user',
+          role: res.user.role || 'vol',
+          name: res.user.full_name || null,
+          phone: res.user.phone || null,
+          roleDirty: false,
+          booted: true,
+        });
+        return res;
+      },
+
       acceptOAuthSession: (res) => {
         setAuth({ token: res.access_token, refreshToken: res.refresh_token });
         set({ token: res.access_token, refreshToken: res.refresh_token,

@@ -43,6 +43,7 @@ SCHEMA_MARKERS = [
     ('c8f01a72b694', ('gatherings', 'university_id')),
     ('b4c5d6e7f8a9', ('review_decisions', None)),
     ('d9e2710c5f86', ('oauth_login_codes', None)),
+    ('e7a1c2d3b4f5', ('universities', 'image_url')),
 ]
 
 SCHEMA_HEAD = SCHEMA_MARKERS[-1][0]
