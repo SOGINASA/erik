@@ -1,6 +1,6 @@
 # Обложки сборов и запросов помощи
 
-Сюда кладутся 16 файлов с ровно такими именами. `seed.py` прописывает в базу пути
+Сюда кладутся файлы с ровно такими именами. `seed.py` прописывает в базу пути
 вида `/assets/covers/<имя>.jpg`, фронт отдаёт их со своего домена.
 
 Требования: **JPG, горизонтальные, ~1200x750** (обрезается по центру в 800x500),
@@ -17,17 +17,12 @@
 | `blood.jpg` | blood donation donor arm | день донора |
 | `edu.jpg` | volunteer teaching children classroom | занятия с детьми |
 | `trees.jpg` | volunteers planting tree sapling | посадка деревьев |
-| `homeless.jpg` | clothes donation charity volunteers | помощь бездомным |
+| `homeless.jpg` | volunteers serving hot meals shelter | горячие обеды, пункт обогрева |
 | `medical.jpg` | nurse helping patient hospital corridor | сопровождение в больницу |
 | `disaster.jpg` | flood relief volunteers sandbags | помощь после паводка |
 | `sport.jpg` | charity run marathon runners street | благотворительный забег |
 | `culture.jpg` | children reading books library | книжный фестиваль |
 | `it.jpg` | senior person learning laptop computer | цифровая грамотность для пожилых |
-
-## Запросы помощи
-
-| файл | поисковый запрос | о чём карточка |
-|---|---|---|
 
 ## Где искать
 
@@ -58,3 +53,6 @@ docker compose exec backend flask seed-demo --reset
 Все варианты — фото с unsplash.com (Unsplash License: бесплатно, коммерческое
 использование разрешено, атрибуция не требуется), обрезаны по центру в 1200x750.
 Это стоковые кадры, а не фото конкретных вузов или организаций.
+
+Платформа не собирает деньги, вещи и продукты: на обложках — волонтёры за работой,
+а не пункты сбора, коробки с вещами или пожертвования.

@@ -66,7 +66,7 @@ function DemoAccess({ returnTo }) {
         <span style={{ fontSize: 12, color: 'var(--ink-3)', letterSpacing: '.02em' }}>{ru ? 'или демо-доступ' : 'немесе демо-қолжетімділік'}</span>
         <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 }}>
         {personas.map((p) => (
           <button
             key={p.key}
@@ -74,12 +74,12 @@ function DemoAccess({ returnTo }) {
             className="erik-btn erik-lift"
             disabled={!!busy}
             onClick={() => enter(p)}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px', textAlign: 'left', border: '1px solid var(--line)', borderRadius: 'var(--r-m)', background: 'var(--surface)', cursor: busy ? 'wait' : 'pointer', opacity: busy && busy !== p.key ? 0.6 : 1 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '12px', textAlign: 'left', border: '1px solid var(--line)', borderRadius: 'var(--r-m)', background: 'var(--surface)', cursor: busy ? 'wait' : 'pointer', opacity: busy && busy !== p.key ? 0.6 : 1 }}
           >
             <span style={{ flex: '0 0 36px', width: 36, height: 36, borderRadius: 999, background: 'var(--yard-soft)', color: 'var(--yard)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={p.icon} size={18} /></span>
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{busy === p.key ? '…' : ru ? p.label : p.labelKz}</span>
-              <span style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ru ? p.hint : p.hintKz}</span>
+              <span style={{ display: 'block', fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.35, overflowWrap: 'anywhere' }}>{ru ? p.hint : p.hintKz}</span>
             </span>
           </button>
         ))}

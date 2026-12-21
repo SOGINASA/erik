@@ -81,6 +81,11 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* Страница никогда не скроллится вбок: широкие ленты (чипсы, таблицы) скроллятся
+   в своих контейнерах. clip, а не hidden, — не создаёт скролл-контейнер и не
+   ломает position: sticky; hidden остаётся фолбэком для старых браузеров. */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html { overflow-x: clip; } }
 body {
   background: var(--paper);
   color: var(--ink);

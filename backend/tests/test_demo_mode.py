@@ -89,3 +89,34 @@ def test_showcase_seed_fills_the_platform(app):
 
     seed_demo()
     assert Gathering.query.filter_by(status='open').count() == open_count
+
+
+def test_reseed_syncs_texts_and_covers_of_an_already_seeded_showcase(app):
+    """Прод засеян раньше: повторный seed-demo должен донести переименования и
+    убрать ссылки на удалённые обложки, ничего не пересоздавая."""
+    from pathlib import Path
+    from seed import seed_demo
+    from models import GatheringRole, Org
+    seed_demo()
+    total = Gathering.query.count()
+    mod = Gathering.query.filter_by(code='MOD02').one()
+    mod.title_ru = 'Корм для бездомных кошек'
+    hml = Gathering.query.filter_by(code='HML22').one()
+    hml.title_ru, hml.image_url = 'Сбор зимней одежды', '/assets/covers/homeless-6.jpg'
+    role = GatheringRole.query.first()
+    role.title_ru = 'Сортировка вещей'
+    org = Org.query.first()
+    org.photos = ['/assets/covers/disaster-5.jpg']
+    db.session.commit()
+
+    seed_demo()
+    db.session.expire_all()
+    assert Gathering.query.count() == total
+    assert Gathering.query.filter_by(code='MOD02').one().title_ru == 'Выгул собак из приюта'
+    assert Gathering.query.filter_by(code='HML22').one().title_ru == 'Вечер в пункте обогрева'
+    assert db.session.get(GatheringRole, role.id).title_ru == 'Помощь на кухне'
+    public = Path(__file__).resolve().parents[2] / 'front' / 'public'
+    paths = [g.image_url for g in Gathering.query if g.image_url]
+    paths += [p for o in Org.query for p in (o.photos or [])]
+    missing = {p for p in paths if p.startswith('/assets/') and not (public / p.lstrip('/')).exists()}
+    assert not missing
