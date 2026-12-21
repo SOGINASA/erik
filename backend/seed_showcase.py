@@ -360,7 +360,7 @@ def _seed_past(pool, persona, owners, rnd):
     from services.forecast import finalize_gathering
     for n, (code, org_id, city, theme, ru, kz, days_ago, needed) in enumerate(PAST):
         starts = _naive(_at(-days_ago, 10))
-        g = _gathering(code, owners[org_id], org_id, city, theme, ru, kz, CITY_RU[city], CITY_RU[city],
+        g = _gathering(code, owners[org_id], ORG_ID[org_id], city, theme, ru, kz, CITY_RU[city], CITY_RU[city],
                        starts, 'one', needed, n)
         local = [p for p in pool if p['city'] == city] or pool
         invited = rnd.sample(local, min(len(local), rnd.randint(int(needed * 0.6), needed + 4)))
@@ -387,18 +387,35 @@ def _seed_past(pool, persona, owners, rnd):
         finalize_gathering(g)
 
 
+# Номера НКО в данных витрины (1–12) — ЛОГИЧЕСКИЕ: НКО №N принадлежит demo-org{N}.
+# Настоящие id в базе могут отличаться (в проде базовые НКО восстановлены с id 6–10),
+# поэтому id никогда не задаём явно, а находим по владельцу. Заполняется в _seed_orgs.
+ORG_ID = {}
+
+
 def _seed_orgs(rnd):
     owners = {}
+    # Базовый сид вставляет НКО с явными id, а в Postgres это не двигает
+    # последовательность: первая НКО без id получила бы занятый id 1.
+    if db.engine.dialect.name == 'postgresql':
+        db.session.execute(db.text(
+            "SELECT setval(pg_get_serial_sequence('orgs', 'id'), COALESCE(MAX(id), 1)) FROM orgs"))
     for oid, name, cat, city, verified, about_ru, about_kz in NEW_ORGS:
         owner = _user(f'demo-org{oid}', full_name=name, role='org', city_id=city,
                       user_type='user', is_active=True)
-        if db.session.get(Org, oid) is None:
-            db.session.add(Org(id=oid, name=name, cat=cat, city_id=city, verified=verified,
+        if Org.query.filter_by(owner_id=owner.id).first() is None:
+            db.session.add(Org(name=name, cat=cat, city_id=city, verified=verified,
                                about_ru=about_ru, about_kz=about_kz, owner_id=owner.id))
     db.session.flush()
-    for org in Org.query.all():
-        owners[org.id] = db.session.get(User, org.owner_id)
-        address, insta, phone, photo_themes = ORG_EXTRA.get(org.id, ('', '', '', [org.cat]))
+    ORG_ID.clear()
+    for oid in range(1, 13):
+        owner = User.query.filter_by(device_id=f'demo-org{oid}').first()
+        org = owner and Org.query.filter_by(owner_id=owner.id).first()
+        if org is None:
+            raise RuntimeError(f'Нет НКО demo-org{oid} — сначала базовый сид')
+        ORG_ID[oid] = org.id
+        owners[oid] = owner
+        address, insta, phone, photo_themes = ORG_EXTRA.get(oid, ('', '', '', [org.cat]))
         org.office_address = f'{CITY_RU.get(org.city_id, "")}, {address}'.strip(', ')
         org.contacts = {'instagram': insta, 'telegram': insta, 'phone': phone,
                         'general': f'hello@{insta.strip("@").replace("_", "")}.kz'}
@@ -414,7 +431,7 @@ def _seed_upcoming(pool, persona, owners, coord, rnd):
     events = {}
     for n, (code, org_id, city, theme, ru, kz, pru, pkz, days, hh, fmt, needed) in enumerate(UPCOMING):
         owner = owners[org_id] if org_id else coord
-        g = _gathering(code, owner, org_id, city, theme, ru, kz, pru, pkz, _at(days, hh), fmt, needed, n + 1)
+        g = _gathering(code, owner, ORG_ID.get(org_id), city, theme, ru, kz, pru, pkz, _at(days, hh), fmt, needed, n + 1)
         roles = _add_roles(g, theme, rnd) if n % 3 != 2 else []
         local = [p for p in pool if p['city'] == city]
         others = [p for p in pool if p['city'] != city]
@@ -537,7 +554,7 @@ def _seed_social(pool, persona, coord, owners, rnd):
         (5, 'Видно, что люди делают это не для галочки. Спасибо!'),
         (4, 'Понравилось, только хотелось бы больше инвентаря.'),
     ]
-    for org_id in owners:
+    for org_id in (ORG_ID[k] for k in owners):
         authors = rnd.sample(pool, rnd.randint(2, 4))
         for person in authors:
             rating, text = rnd.choice(reviews)
@@ -547,10 +564,10 @@ def _seed_social(pool, persona, coord, owners, rnd):
         for person in rnd.sample(pool, rnd.randint(8, 25)):
             if Follow.query.filter_by(user_id=person['user'].id, org_id=org_id).first() is None:
                 db.session.add(Follow(user_id=person['user'].id, org_id=org_id))
-    for org_id in (1, 3, 6, 10):
+    for org_id in (ORG_ID[k] for k in (1, 3, 6, 10)):
         if Follow.query.filter_by(user_id=persona.id, org_id=org_id).first() is None:
             db.session.add(Follow(user_id=persona.id, org_id=org_id))
-    db.session.add(OrgReview(org_id=1, user_id=persona.id, rating=5,
+    db.session.add(OrgReview(org_id=ORG_ID[1], user_id=persona.id, rating=5,
                              text='Мой первый субботник! Боялась идти одна, а там 20 человек и очень тёплая атмосфера.'))
 
     # Диалоги Аружан.

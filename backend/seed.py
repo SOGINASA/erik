@@ -4,6 +4,7 @@
 (Math.round = floor(x+0.5)) — поэтому серверный прогноз на PARK18 равен фронтовому.
 """
 import math
+import os
 import random
 from datetime import datetime, timezone, timedelta
 
@@ -308,7 +309,9 @@ def seed_demo(reset=False):
 
     # админ-АККАУНТ (email/пароль) — чтобы работал вход администратора через ФОРМУ логина.
     # Демо-креды: admin@erik.kz / admin123. В проде — flask create-admin с уникальным паролем.
-    if not User.query.filter_by(email='admin@erik.kz').first():
+    # В проде аккаунт с общеизвестным паролем не создаём никогда (seed-demo там
+    # разрешён для витрины при DEMO_MODE=1): админа заводят через create-admin.
+    if os.environ.get('FLASK_ENV') != 'production' and not User.query.filter_by(email='admin@erik.kz').first():
         admin_acc = User(email='admin@erik.kz', full_name='Администратор erik',
                          role=ADMIN_ROLE, city_id='ast',
                          user_type='admin', is_active=True, is_verified=True)
