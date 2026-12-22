@@ -108,6 +108,9 @@ def test_reseed_syncs_texts_and_covers_of_an_already_seeded_showcase(app):
     role.title_ru = 'Сортировка вещей'
     org = Org.query.first()
     org.photos = ['/assets/covers/disaster-5.jpg']
+    from datetime import datetime
+    stale = Gathering.query.filter_by(code='ELD19').one()
+    stale.starts_at = datetime(2026, 7, 19, 11, 0)
     db.session.commit()
 
     seed_demo()
@@ -116,6 +119,8 @@ def test_reseed_syncs_texts_and_covers_of_an_already_seeded_showcase(app):
     assert Gathering.query.filter_by(code='MOD02').one().title_ru == 'Выгул собак из приюта'
     assert Gathering.query.filter_by(code='HML22').one().title_ru == 'Вечер в пункте обогрева'
     assert db.session.get(GatheringRole, role.id).title_ru == 'Помощь на кухне'
+    moved = Gathering.query.filter_by(code='ELD19').one().starts_at
+    assert moved.replace(tzinfo=None) > datetime.utcnow()
     public = Path(__file__).resolve().parents[2] / 'front' / 'public'
     paths = [g.image_url for g in Gathering.query if g.image_url]
     paths += [p for o in Org.query for p in (o.photos or [])]

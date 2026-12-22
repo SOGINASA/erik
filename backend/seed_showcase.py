@@ -720,6 +720,10 @@ TITLE_FIXES = {
 }
 
 
+def _aware(dt):
+    return dt if dt is None or dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
 def _valid_cover(url):
     """Путь обложки темы, если файл есть в COVER_COUNTS; иначе — существующий вариант той же темы."""
     if not url or not url.startswith(COVERS + '/'):
@@ -757,6 +761,17 @@ def sync_showcase():
         g = Gathering.query.filter_by(code=code).first()
         if g is not None:
             put(g, title_ru=ru, title_kz=kz, place_ru=pru, place_kz=pkz)
+    # Базовый сид раньше писал абсолютные даты (июль 2026): такие открытые события
+    # уже в прошлом, но висят в начале ленты. Переносим их на дату от сегодняшнего дня.
+    from seed import EVENTS, COMMUNITY_EVENTS, _in_days
+    now = _now()
+    plan = {e[0]: (e[8], e[9], e[10]) for e in EVENTS}
+    plan.update({e[0]: (e[7], e[8], e[9]) for e in COMMUNITY_EVENTS})
+    plan['PARK18'] = (1, 10, 0)
+    for code, (days, hh, mm) in plan.items():
+        g = Gathering.query.filter_by(code=code, status='open').first()
+        if g is not None and _aware(g.starts_at) < now:
+            put(g, starts_at=_in_days(days, hh, mm))
     for g in Gathering.query.filter(Gathering.image_url.like(COVERS + '/%')):
         put(g, image_url=_valid_cover(g.image_url))
     for old, (ru, kz) in ROLE_RENAMES.items():
