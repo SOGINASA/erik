@@ -40,6 +40,8 @@ COVER_COUNTS = {
     'homeless': 4, 'medical': 6, 'disaster': 4, 'sport': 6, 'culture': 8, 'it': 6,
 }
 UNI_COVERS = '/assets/universities'
+# Официальные логотипы с сайтов вузов, сведённые в квадратные плитки 256x256.
+UNI_LOGOS = '/assets/universities/logos'
 DEMO_ASSETS = Path(__file__).with_name('demo_assets')
 
 
@@ -637,6 +639,7 @@ def _seed_universities(pool, persona, coord, rnd):
             db.session.add(row)
         row.name_kz, row.city, row.website, row.about = name_kz, city, site, about
         row.image_url = f'{UNI_COVERS}/{slug}.jpg'
+        row.logo_url = f'{UNI_LOGOS}/{slug}.png'
         if slug == 'aitu':
             manager = coord
         else:
@@ -760,9 +763,10 @@ def sync_showcase():
         for role in GatheringRole.query.filter_by(title_ru=old):
             put(role, title_ru=ru, title_kz=kz)
     by_name = {u.name: u for u in University.query.all()}
-    for name, _kz, _city, _site, _slug, about in UNIVERSITIES:
+    for name, _kz, _city, _site, slug, about in UNIVERSITIES:
         if name in by_name:
-            put(by_name[name], about=about)
+            put(by_name[name], about=about, image_url=f'{UNI_COVERS}/{slug}.jpg',
+                logo_url=f'{UNI_LOGOS}/{slug}.png')
     db.session.commit()
     return changed
 

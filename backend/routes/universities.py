@@ -21,6 +21,7 @@ def _serialize(row, user, counts=None, memberships=None):
     return {'id': row.id, 'name': row.name, 'nameKz': row.name_kz or row.name,
             'city': row.city, 'about': row.about or '', 'website': row.website or '',
             'imageUrl': row.image_url or '',
+            'logoUrl': row.logo_url or '',
             'microsoftEnabled': bool(row.microsoft_tenant_id and row.email_domains and
                 current_app.config.get('MICROSOFT_CLIENT_ID') and current_app.config.get('MICROSOFT_CLIENT_SECRET') and
                 current_app.config.get('MICROSOFT_REDIRECT_URI')),
@@ -61,7 +62,7 @@ def _fields(body):
     fields = {}
     for key, column, limit in [('name', 'name', 300), ('nameKz', 'name_kz', 300),
                                 ('city', 'city', 100), ('about', 'about', 2000), ('website', 'website', 300),
-                                ('imageUrl', 'image_url', 300)]:
+                                ('imageUrl', 'image_url', 300), ('logoUrl', 'logo_url', 300)]:
         value = body.get(key, '')
         if not isinstance(value, str) or len(value.strip()) > limit:
             return None, f'Некорректное поле {key}'
@@ -73,6 +74,9 @@ def _fields(body):
     if fields['image_url'] and not fields['image_url'].startswith(('https://', 'http://', '/assets/')):
         return None, 'Обложка должна быть http(s)-ссылкой'
     fields['image_url'] = fields['image_url'] or None
+    if fields['logo_url'] and not fields['logo_url'].startswith(('https://', 'http://', '/assets/')):
+        return None, 'Логотип должен быть http(s)-ссылкой'
+    fields['logo_url'] = fields['logo_url'] or None
     manager_id = body.get('managerId')
     if manager_id not in (None, ''):
         if type(manager_id) is not int:

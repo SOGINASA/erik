@@ -86,6 +86,7 @@ def test_showcase_seed_fills_the_platform(app):
     assert statuses[persona.id] == 'approved'
     assert list(statuses.values()).count('pending') == 3
     assert University.query.filter(University.image_url.isnot(None)).count() == 15
+    assert University.query.filter(University.logo_url.isnot(None)).count() == 15
 
     seed_demo()
     assert Gathering.query.filter_by(status='open').count() == open_count

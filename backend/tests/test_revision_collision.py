@@ -31,6 +31,7 @@ def test_upgrade_from_each_premerge_history_preserves_data(tmp_path, legacy):
     (versions / 'd9e2710c5f86_reconcile_oauth_universities.py').unlink()
     # Later revisions build on the repair; the pre-merge history never had them.
     (versions / 'e7a1c2d3b4f5_university_image.py').unlink()
+    (versions / 'f4c2b9d1e8a7_university_logo.py').unlink()
     if legacy == 'oauth':
         (versions / 'c8f01a72b694_universities.py').unlink()
         (versions / 'b4c5d6e7f8a9_review_dataset.py').unlink()
